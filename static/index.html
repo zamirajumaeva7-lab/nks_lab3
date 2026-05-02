@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>NLP Chatbot — ЛР3 Вариант 13</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:Segoe UI,sans-serif;background:#f0f4f8;display:flex;flex-direction:column;height:100vh}
+    header{background:#1e3a5f;color:white;padding:14px 22px}
+    header h1{font-size:1.1rem} header p{font-size:.78rem;opacity:.7;margin-top:3px}
+    #chat{flex:1;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:10px}
+    .msg{max-width:75%;padding:11px 15px;border-radius:12px;line-height:1.5;word-wrap:break-word}
+    .user{align-self:flex-end;background:#1e3a5f;color:white}
+    .bot{align-self:flex-start;background:white;border:1px solid #dde3ea}
+    .meta{font-size:.7rem;color:#999;margin-top:2px;align-self:flex-start}
+    #bar{display:flex;gap:8px;padding:14px 18px;background:white;border-top:1px solid #dde3ea}
+    input{flex:1;padding:9px 13px;border:1px solid #ccc;border-radius:8px;font-size:.95rem;outline:none}
+    button{padding:9px 20px;background:#1e3a5f;color:white;border:none;border-radius:8px;cursor:pointer}
+    button:disabled{background:#aaa}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>NLP Chatbot — Лабораторная работа №3</h1>
+    <p>Вариант 13 · Тема: Bag-of-Words и TF-IDF · Модель: Gemma-2-2B + LoRA</p>
+  </header>
+  <div id="chat">
+    <div class="msg bot">Привет! Задайте вопрос про Bag-of-Words, TF-IDF или NLP.</div>
+  </div>
+  <div id="bar">
+    <input id="inp" placeholder="Например: Что такое TF-IDF?" onkeydown="if(event.key==='Enter')send()">
+    <button id="btn" onclick="send()">Отправить</button>
+  </div>
+  <script>
+    const chat=document.getElementById("chat"); let hist=[];
+    function add(text,cls,meta){
+      const d=document.createElement("div"); d.className="msg "+cls; d.textContent=text;
+      chat.appendChild(d);
+      if(meta){const m=document.createElement("div");m.className="meta";m.textContent=meta;chat.appendChild(m);}
+      chat.scrollTop=chat.scrollHeight;
+    }
+    async function send(){
+      const inp=document.getElementById("inp"),btn=document.getElementById("btn");
+      const msg=inp.value.trim(); if(!msg)return;
+      add(msg,"user"); inp.value=""; btn.disabled=true; btn.textContent="Генерация...";
+      try{
+        const r=await fetch("/chat",{method:"POST",headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({message:msg,history:hist})});
+        const d=await r.json();
+        add(d.response,"bot",d.latency_ms.toFixed(0)+" мс · "+d.tokens_per_sec.toFixed(1)+" т/с");
+        hist.push({role:"user",content:msg},{role:"assistant",content:d.response});
+      }catch(e){add("Ошибка: "+e.message,"bot");}
+      finally{btn.disabled=false;btn.textContent="Отправить";}
+    }
+  </script>
+</body></html>
